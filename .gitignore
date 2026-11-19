@@ -8,3 +8,4 @@ refs/
 *.img
 *.bam
 *.bw
+qc_trimmed/

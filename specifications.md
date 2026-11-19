@@ -141,12 +141,19 @@ For this project, we are switching over to using Docker containers through Singu
 
 | Tool | Env file | Version |
 |---|---|---|
-|  |  |  |
-|  |  |  |
-|  |  |  |
-|  |  |  |
-|  |  |  |
-|  |  |  |
+| nextflow |  |  |
+| fastqc |  |  |
+| trimmomatic |  |  |
+| bowtie2_build |  |  |
+| bowtie2_align |  |  |
+| samtools_sort |  |  |
+| samtools_idx |  |  |
+| samtools_flagstat |  |  |
+| multiqc |  |  |
+| deeptools_bamcoverage |  |  |
+| deeptools_multibwsummary |  |  |
+| deeptools_plotcorrelation |  |  |
+| deeptools_plotfingerprint |  |  |
 
 
 # Resource Requirements
