@@ -1,0 +1,1 @@
+cmd = repr_peaks_filtered.bed GRCh38.primary_assembly.genome.fa motifs -size given -p 4
