@@ -18,6 +18,7 @@ flowchart TD
     MULTIQC["MULTIQC"]
     BAMCOV["BAMCOVERAGE"]
     MBWS["MULTIBWSUMMARY"]
+    FINGERPRINT["PLOTFINGERPRINT"]
     PLOTCOR["PLOTCORRELATION"]
     CMATRIX["COMPUTEMATRIX"]
     PROFILE["PLOTPROFILE"]
@@ -34,13 +35,15 @@ flowchart TD
     genome --> BUILD
     TRIM -- trimmed reads --> ALIGN
     BUILD -- index --> ALIGN
-    ALIGN -- BAM --> SORT
+    ALIGN -- SAM --> SORT
     SORT --> INDEX
     SORT --> FLAGSTAT
     FASTQC -- zip --> MULTIQC
     TRIM -- log --> MULTIQC
     FLAGSTAT --> MULTIQC
     INDEX -- sorted BAM + BAI --> BAMCOV
+    SORT -- sorted BAMs --> FINGERPRINT
+    INDEX -- BAM indexes --> FINGERPRINT
     BAMCOV -- all bigWigs --> MBWS
     MBWS --> PLOTCOR
     BAMCOV -- IP bigWigs only --> CMATRIX
@@ -69,11 +72,11 @@ The workflow processes 4 single-end, gzip-compressed FASTQ files. `full_samplesh
 
 Reference | Configuration parameter | File
 |---|---|---|
-GRCh38 primary assembly | `genome` | `GRCh38.primary_assembly.genome.fa`
-GENCODE v45 gene annotation	| `gtf` | `gencode.v45.primary_assembly.annotation.gtf`
-TruSeq single-end adapters | `adapter_fa` | `TruSeq3-SE.fa`
-ENCODE hg38 blacklist | `blacklist` | `hg38-blacklist.v2.bed`
-Course-provided UCSC hg38 gene intervals | `ucsc_genes` | `hg38_genes.bed`
+GRCh38 primary assembly | `genome` | `GRCh38.primary_assembly.genome.fa` |
+GENCODE v45 gene annotation	| `gtf` | `gencode.v45.primary_assembly.annotation.gtf` |
+TruSeq single-end adapters | `adapter_fa` | `TruSeq3-SE.fa` |
+ENCODE hg38 blacklist | `blacklist` | `hg38-blacklist.v2.bed` |
+Course-provided UCSC hg38 gene intervals | `ucsc_genes` | `hg38_genes.bed` |
 
 # Outputs
 
@@ -140,15 +143,16 @@ For this project, we are switching over to using Docker containers through Singu
 
 | CPUs | RAM | Label | Rationale |
 |---|---|---|---|
-| 1 |  | `process_single` | Used for single-threaded tasks such as FastQC, BAM indexing, flagstat, and peak filtering |
-| 4 |  | `process_low` | Used for tasks that can use multiple threads, such as Bowtie2 alignment, bigWig generation, and motif analysis |
-| 8 |  | `process_medium` | Available for tasks needing more CPU capacity; no process in the workflow shown uses this label |
-| 16 |  | `process_high` | Used to build the Bowtie2 index for the GRCh38 reference genome |
+| 1 | No explicit request | `process_single` | Used for single-threaded tasks such as FastQC, BAM indexing, flagstat, and peak filtering |
+| 4 | No explicit request | `process_low` | Used for tasks that can use multiple threads, such as Bowtie2 alignment, bigWig generation, and motif analysis |
+| 8 | Unused | `process_medium` | Available for tasks needing more CPU capacity; no process in the workflow shown uses this label |
+| 16 | No explicit request | `process_high` | Used to build the Bowtie2 index for the GRCh38 reference genome |
 
 # Success Criteria
 
-The stub-run correctly produces named placeholder outputs for each row in the original CSV.
-The end-to-end stub run completes and publishes correctly named placeholders for all expected report outputs. Library-level steps process all 4 libraries, IP-only steps process both IP libraries, and peak calling runs once per matched replicate pair. The full-data run completes and publishes the QC, coverage, peak, annotation, and motif outputs under results/.
+- Stub run. `nextflow run main.nf -profile local -stub-run -output-dir results_stub` completes end to end with four library-level tasks, two matched pairs for peak calling, two IP-only profiles, and correctly named published placeholders.
+- Subsample run. The four libraries complete the real workflow through alignment QC and sample-level coverage plots. Trimming counts agree with aligner inputs and mapping-rate summaries agree across tools.
+- Full-data run. `nextflow run main.nf -profile singularity,cluster` completes for the four libraries and publishes MultiQC, correlation and fingerprint plots, four bigWigs, two replicate peak call files, the filtered consensus BED, peak annotations, two gene-body profiles, and motif results.
 
 # Out of Scope
 
@@ -158,13 +162,13 @@ RNA-seq integration, genome-browser comparisons, functional enrichment of genes 
 
 | Step | Parameter justification | Confidence | Validation |
 |---|---|---|---|
-| Adapter & quality trimming (Trimmomatic) | TruSeq3-SE adapters match the library type. `SLIDINGWINDOW:4:15` trims low-quality tails, and `MINLEN:36` removes short reads |  | In subsampled `IP_rep2`, 9,580 of 10,000 reads survived. The adapter-like sequence flagged before trimming was no longer flagged by FastQC after trimming |
-| Alignment (Bowtie2) | GRCh38 matches the assembly used for the downstream reference files. Single-end input matches the FASTQs |  | All 4 full-data alignments completed. In the subsampled run, Bowtie2 received 9,580 reads for `IP_rep2`, matching the Trimmomatic output |
-| Alignment QC (samtools flagstat + MultiQC) |Flagstat provides mapped counts and rates from the sorted BAMs. MultiQC combines alignment, trimming, and raw-read QC |  | Bowtie2 and flagstat mapping rates agreed for all 4 subsampled libraries. Review the full-data MultiQC values for the report |
-| Coverage tracks (deepTools bamCoverage) | Unnormalized 50 bp bins retain local coverage detail |  | 4 nonempty full-data bigWigs were published, 1 per library |
-| Sample correlation (multiBigwigSummary + plotCorrelation) | Spearman correlation compares coverage ranks across 10 kb bins. `--skipZeros` excludes bins with 0 coverage in all 4 tracks |  | All 4 libraries appeared in the full-data matrix. INPUT replicates had ρ = 0.8417, IP replicates had ρ = 0.5737, and IP–INPUT comparisons ranged from 0.4448 to 0.6809 |
-| Peak calling (HOMER findPeaks) | HOMER `-style factor` uses each replicate’s matched INPUT as its background control |  | The full-data run produced 89,038 peaks for replicate 1 and 22,847 for replicate 2 |
-| Reproducible peaks (bedtools intersect) | `-f 0.50 -r` requires at least half of each interval to overlap. -u retains each qualifying replicate 1 interval once |  | 5,045 replicate 1 peaks met the reciprocal overlap criterion |
-| Blacklist filtering (bedtools intersect -v) | `bedtools intersect -v` retains peaks with no overlap with the hg38 blacklist |  | Filtering removed 23 peaks, leaving 5,022 |
-| Peak annotation (HOMER annotatePeaks) | The GRCh38 FASTA and GENCODE v45 GTF provide matching sequence and gene coordinates |  | The full-data run published a nonempty `annotated_peaks.txt`. Check annotation categories and nearest-gene assignments before interpreting them |
-| Motif finding (HOMER findMotifsGenome) | `-size given` searches the supplied filtered peak intervals |  | The full-data run published nonempty `knownResults.html` and `knownResults.txt`. Inspect the top motifs and their enrichment statistics before interpreting them |
+| Adapter & quality trimming (Trimmomatic) | TruSeq3-SE matches the library adapter set. A 4-base window at Phred 15 trims low-quality tails, and a 36 bp minimum removes very short reads. | Medium | In subsampled `IP_rep2`, 9,580 of 10,000 reads survived. The adapter-like sequence flagged before trimming was no longer flagged by FastQC after trimming. |
+| Alignment (Bowtie2) | GRCh38 matches the assembly used for the downstream reference files. Single-end input matches the FASTQs | High | All 4 full-data alignments completed. In the subsampled run, Bowtie2 received 9,580 reads for `IP_rep2`, matching the Trimmomatic output. |
+| Alignment QC (samtools flagstat + MultiQC) |Single-end alignment matches the FASTQs. GRCh38 is consistent with the blacklist and downstream annotations. Aggregate raw QC, trimming, and mapped counts to compare libraries. | High | Bowtie2 and SAMtools flagstat mapping rates agreed for all four subsampled libraries. In the full-data run, 93.55–98.30% of retained reads mapped to GRCh38. |
+| Coverage tracks (deepTools bamCoverage) | Unnormalized 50 bp bins retain local coverage detail. | High | 4 nonempty full-data bigWigs were published, 1 per library. |
+| Sample correlation (multiBigwigSummary + plotCorrelation) | Spearman correlation compares coverage ranks across 10 kb bins. `--skipZeros` excludes bins with 0 coverage in all 4 tracks | Medium | All 4 libraries appeared in the full-data matrix. INPUT replicates had ρ = 0.8417, IP replicates had ρ = 0.5737, and IP–INPUT comparisons ranged from 0.4448 to 0.6809 |
+| Peak calling (HOMER findPeaks) | We used `-style factor` to call localized transcription-factor peaks and `-i` to supply the matched INPUT tag directory as the background control. | Medium | Replicate 1 yielded 89,038 peaks and replicate 2 yielded 22,847. The difference in totals and sample QC support caution when interpreting single-replicate calls. |
+| Reproducible peaks (bedtools intersect) | `-f 0.50 -r` requires at least half of each interval to overlap. -u retains each qualifying replicate 1 interval once. | High | 5,045 replicate 1 peaks met the reciprocal overlap criterion. |
+| Blacklist filtering (bedtools intersect -v) | `bedtools intersect -v` retains peaks with no overlap with the hg38 blacklist. | High | Counts fell from 5,045 to 5,022 after filtering, a reduction of 23 intervals. |
+| Peak annotation (HOMER annotatePeaks) | Use the matching GRCh38 FASTA and GENCODE v45 GTF to assign nearby genomic features. | Medium | The annotation table contained 5,022 records. The notebook found 2,753 peaks within ±2 kb of the nearest TSS and extracted 2,614 unique Ensembl gene IDs from those records. |
+| Motif finding (HOMER findMotifsGenome) | `-size given` searches the supplied filtered peak intervals. | High | The four highest-ranked known motifs belonged to the RUNX family. The top motif occurred in 29.77% of peaks versus 6.43% of background sequences. |
