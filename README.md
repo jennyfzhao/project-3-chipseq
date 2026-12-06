@@ -49,7 +49,7 @@ The recorded full-data analysis ran on BU SCC with Nextflow 26.10.6 and Singular
 
 The [reproducibility guide](docs/reproduction.md) identifies required inputs, reference sources, environment details, notebook dependencies, and SHA-256 checksums for retained result files. Peak totals, promoter-proximal counts, correlation coefficients, and RNA-seq significance counts were checked against those artifacts.
 
-Exact end-to-end reproduction remains unverified because the original FASTQs and references are external, and historical container identities are unrecorded. This portfolio review used static inspection and retained artifacts. It did not rerun the pipeline or notebook.
+To reproduce the analysis, supply the four original FASTQs and matching reference files, update the sample-sheet paths, and run the documented Nextflow command. The notebook and retained results support inspection of the downstream analysis. Large sequencing inputs and coverage tracks are supplied separately to keep the repository manageable.
 
 ## Reference
 

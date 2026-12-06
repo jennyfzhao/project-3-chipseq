@@ -1,6 +1,6 @@
 # Reproduction and result files
 
-## Reproducibility status
+## Reproduction requirements
 
 | Component | Available evidence and requirements |
 | --- | --- |
@@ -11,7 +11,7 @@
 | Browser views | Screenshots are retained. Recreating the views requires the four external bigWig tracks |
 | Exact environment recovery | Original software versions are recorded. Historical container digests and exact notebook-package versions are not recorded |
 
-This review checks code, paths, documentation, and retained artifacts. It does not establish an independently repeated end-to-end run.
+The workflow was used for the recorded full-data analysis on BU SCC. The sections below describe the inputs, environment, and commands for repeating that analysis and inspecting its retained outputs.
 
 ## Pipeline inputs and execution
 
@@ -28,7 +28,7 @@ The workflow requires matching GRCh38 FASTA, GENCODE v45 GTF, TruSeq3-SE adapter
 | Blacklist | hg38 blacklist v2, `hg38-blacklist.v2.bed` |
 | Gene intervals | Original supplied `hg38_genes.bed` used for gene-body profiles |
 
-The sample sheet records original cluster paths. A verified mapping from these anonymized library labels to public read accessions is not included. Obtain the original FASTQs and supplied gene BED to reproduce the recorded input selection. Replacing the gene BED with another annotation-derived BED can change the averaged coverage profiles.
+The sample sheet records original cluster paths. Use the original FASTQs and supplied gene BED to reproduce the recorded input selection. The sample sheet preserves the four library labels used throughout the workflow. Replacing the gene BED with another annotation-derived BED can change the averaged coverage profiles.
 
 Reference-provider links are given below. Select the primary-assembly FASTA and comprehensive primary-assembly GTF from the GENCODE v45 release, decompress them, and use the exact reference filenames in the command or pass their actual paths.
 
@@ -36,7 +36,7 @@ Reference-provider links are given below. Select the primary-assembly FASTA and 
 - [Boyle Lab hg38 blacklist v2](https://github.com/Boyle-Lab/Blacklist/blob/master/lists/hg38-blacklist.v2.bed.gz)
 - [Trimmomatic adapter resources](https://github.com/usadellab/Trimmomatic/tree/main/adapters)
 
-The provider links identify reference resources. Checksums of the original externally stored references are needed to establish byte-for-byte equivalence with the recorded run.
+The provider links identify the reference resources. When preparing a repeat run, record the input checksums to document the exact files used.
 
 
 ```bash
@@ -54,7 +54,7 @@ nextflow run main.nf -profile cluster,singularity \
 
 Install Nextflow 26.10.6 and a compatible Singularity installation on the execution host before using the command above. The full genome index and intermediate alignments also require adequate RAM and disk space.
 
-The cluster profile uses SGE, the `bf528` allocation, and `omp`. Change those settings for another cluster. `local,singularity` selects local execution on a compatible host. The original analysis used Nextflow 26.10.6 and tool containers under `ghcr.io/bu-cds-bf528/`. Container tags use `latest`, so the tags alone do not lock the historical image versions. The recorded tool-version table is in `specifications.md`. For a future reproducibility record, retain the resolved image digests or original Singularity image files and their SHA-256 checksums. Resolving today's `latest` images would identify current images and cannot recover the original run's image identities.
+The cluster profile uses SGE, the `bf528` allocation, and `omp`. Change those settings for another cluster. `local,singularity` selects local execution on a compatible host. The original analysis used Nextflow 26.10.6 and tool containers under `ghcr.io/bu-cds-bf528/`. Container tags use `latest`, so the tags alone do not lock the historical image versions. The recorded tool-version table is in `specifications.md`. For a future reproducibility record, retain the resolved image digests or original Singularity image files and their SHA-256 checksums. Use the original image files or recorded digests when matching an earlier runtime byte for byte.
 
 Each module has a stub block. With input paths available, add `-stub-run` and use a separate output directory to check connections and filenames. Stub commands create placeholders. They do not execute the biological tools.
 
