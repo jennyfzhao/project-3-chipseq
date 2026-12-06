@@ -1,33 +1,57 @@
 # Pipeline Outputs
 
-Each process defines a stub that creates placeholders matching its declared outputs. The table describes the per-library, per-replicate, and run-level outputs. `sample_id` identifies a library and `rep` identifies its matched IP–INPUT replicate.
+This reference matches the current module declarations, publication rules in `main.nf`, and retained files in `results/`. Counts apply to the full-data sample sheet with four libraries and two matched IP–INPUT pairs. `sample_id` is one library name, and `rep` is `rep1` or `rep2`.
 
-| Step | Module | Process | Runs | Files produced |
-|------|--------|---------|------|----------------|
-| QC | `fastqc` | `FASTQC` | per sample | `${sample_id}_fastqc.zip`, `${sample_id}_fastqc.html` |
-| Trimming | `trimmomatic` | `TRIM` | per sample | `${sample_id}_trimmed.fastq.gz`, `${sample_id}_trim.log` |
-| Index genome | `bowtie2_build` | `BOWTIE2_BUILD` | once | `bowtie2_index/` (directory) |
-| Alignment | `bowtie2_align` | `BOWTIE2_ALIGN` | per sample | `${sample_id}.bam` |
-| Sort | `samtools_sort` | `SAMTOOLS_SORT` | per sample | `${sample_id}.sorted.bam` |
-| Index BAM | `samtools_idx` | `SAMTOOLS_IDX` | per sample | `${sample_id}.sorted.bam.bai` |
-| Alignment stats | `samtools_flagstat` | `SAMTOOLS_FLAGSTAT` | per sample | `${sample_id}_flagstat.txt` |
-| Aggregate QC | `multiqc` | `MULTIQC` | once | `multiqc_report.html` |
-| Coverage tracks | `deeptools_bamcoverage` | `BAMCOVERAGE` | per sample | `${sample_id}.bw` |
-| Summarize bigWigs | `deeptools_multibwsummary` | `MULTIBWSUMMARY` | once | `bw_all.npz` |
-| Correlation plot | `deeptools_plotcorrelation` | `PLOTCORRELATION` | once | `correlation_plot.png` |
-| Fingerprint plot | `deeptools_plotfingerprint` | `PLOTFINGERPRINT` | per sample | `${sample_id}_fingerprint.png` |
-| Tag directories | `homer_maketagdir` | `TAGDIR` | per sample | `${sample_id}_tags/` (directory) |
-| Peak calling | `homer_findpeaks` | `FINDPEAKS` | per replicate (IP + INPUT pair) | `${rep}_peaks.txt` |
-| Peaks to BED | `homer_pos2bed` | `POS2BED` | per replicate | `${rep}_peaks.bed` |
-| Reproducible peaks | `bedtools_intersect` | `BEDTOOLS_INTERSECT` | once | `repr_peaks.bed` |
-| Blacklist filtering | `bedtools_remove` | `BEDTOOLS_REMOVE` | once | `repr_peaks_filtered.bed` |
-| Annotate peaks | `homer_annotatepeaks` | `ANNOTATE` | once | `annotated_peaks.txt` |
-| Motif finding | `homer_findmotifsgenome` | `FIND_MOTIFS_GENOME` | once | `motifs/` (directory) |
-| Signal matrix | `deeptools_computematrix` | `COMPUTEMATRIX` | per IP sample | `${sample_id}_matrix.gz` |
-| Signal profile | `deeptools_plotprofile` | `PLOTPROFILE` | per IP sample | `${sample_id}_signal_coverage.png` |
+## Outputs declared by each process
 
-## Output organization
+| Step | Module / process | Tasks per full run | Declared output per task | Publication |
+| --- | --- | --- | --- | --- |
+| Read QC | `fastqc` / `FASTQC` | 4 | `${sample_id}_fastqc.html`, `${sample_id}_fastqc.zip` | Task directory. ZIPs feed MultiQC |
+| Trimming | `trimmomatic` / `TRIM` | 4 | `${sample_id}_trimmed.fastq.gz`, `${sample_id}_trim.log` | Task directory. Logs feed MultiQC |
+| Genome indexing | `bowtie2_build` / `BOWTIE2_BUILD` | 1 | `bowtie2_index/`, with index prefix `grch38` | Task directory |
+| Alignment | `bowtie2_align` / `BOWTIE2_ALIGN` | 4 | `${sample_id}.sam`, `${sample_id}_bowtie2.log` | Task directory |
+| Coordinate sorting | `samtools_sort` / `SAMTOOLS_SORT` | 4 | `${sample_id}.sorted.bam` | Task directory |
+| BAM indexing | `samtools_idx` / `SAMTOOLS_IDX` | 4 | `${sample_id}.sorted.bam.bai` | Task directory |
+| Alignment statistics | `samtools_flagstat` / `SAMTOOLS_FLAGSTAT` | 4 | `${sample_id}_flagstat.txt` | Task directory. Reports feed MultiQC |
+| QC aggregation | `multiqc` / `MULTIQC` | 1 | `multiqc_report.html` | `qc/` |
+| Coverage tracks | `deeptools_bamcoverage` / `BAMCOVERAGE` | 4 | `${sample_id}.bw` | `bigwig/` |
+| Coverage summary | `deeptools_multibwsummary` / `MULTIBWSUMMARY` | 1 | `bw_all.npz` | Task directory |
+| Correlation | `deeptools_plotcorrelation` / `PLOTCORRELATION` | 1 | `correlation_plot.png`, `correlation_matrix.tsv` | `qc/` |
+| Fingerprint | `deeptools_plotfingerprint` / `PLOTFINGERPRINT` | 1, using all four libraries | `fingerprint_plot.png` | `qc/` |
+| Tag directories | `homer_maketagdir` / `TAGDIR` | 4 | `${sample_id}_tags/` | Task directory |
+| Peak calling | `homer_findpeaks` / `FINDPEAKS` | 2, one per matched pair | `${rep}_peaks.txt` | `peaks/` |
+| BED conversion | `homer_pos2bed` / `POS2BED` | 2 | `${rep}_peaks.bed` | Task directory. Copies are retained in the portfolio's `results/peaks/` |
+| Reciprocal overlap | `bedtools_intersect` / `BEDTOOLS_INTERSECT` | 1 | `repr_peaks.bed` | Task directory |
+| Blacklist filtering | `bedtools_remove` / `BEDTOOLS_REMOVE` | 1 | `repr_peaks_filtered.bed` | `peaks/` |
+| Peak annotation | `homer_annotatepeaks` / `ANNOTATE` | 1 | `annotated_peaks.txt` | `peaks/` |
+| Motif enrichment | `homer_findmotifsgenome` / `FIND_MOTIFS_GENOME` | 1 | `motifs/` directory | `motifs/`, including known/de novo reports and companion files |
+| Gene-body matrix | `deeptools_computematrix` / `COMPUTEMATRIX` | 2, one per IP | `${sample_id}_matrix.gz` | Task directory |
+| Gene-body profile | `deeptools_plotprofile` / `PLOTPROFILE` | 2, one per IP | `${sample_id}_signal_coverage.png` | `profiles/` |
 
-Peak calling pairs IP_rep1 with INPUT_rep1 and IP_rep2 with INPUT_rep2. Peak-call names identify the replicate. Library-level records retain the sample ID. Stub blocks create directory placeholders for the index, tag directories, and motifs, and file placeholders for other declared outputs.
+Publication paths are relative to the configured output directory, which defaults to `results/`. Task directories are under Nextflow's `work/` directory. Other tool-generated files may also be present in those directories. The table lists the declared outputs used by this workflow.
 
-The published portfolio includes selected QC, profiles, peak, and motif results. Large intermediate alignments and coverage binaries are external files. See the [reproduction guide](reproduction.md) for the role of the RNA-seq table and bigWig tracks.
+MultiQC aggregates raw-read FastQC ZIPs, trimming logs, and SAMtools flagstat reports. The Bowtie2 logs remain in their alignment task directories.
+
+## Files retained in this repository
+
+| Location | Files checked in the repository |
+| --- | --- |
+| `results/qc/` | `multiqc_report.html`, `correlation_plot.png`, `correlation_matrix.tsv`, `fingerprint_plot.png` |
+| `results/profiles/` | `IP_rep1_signal_coverage.png`, `IP_rep2_signal_coverage.png` |
+| `results/peaks/` | `rep1_peaks.txt`, `rep2_peaks.txt`, `rep1_peaks.bed`, `rep2_peaks.bed`, `repr_peaks_filtered.bed`, `annotated_peaks.txt`, `promoter_genes.txt` |
+| `results/motifs/` | `knownResults.txt`, `knownResults.html`, `homerResults.html`, companion `knownResults/` and `homerResults/` directories, motif definitions, `motifFindingParameters.txt`, and `seq.autonorm.tsv` |
+| `results/rnaseq/` | `GSE75070_MCF7_shRUNX1_shNS_RNAseq_log2_foldchange.txt.gz` and its source description |
+
+`promoter_genes.txt` is generated by the notebook from the annotation table. The replicate BEDs are retained inputs for the notebook's overlap calculation, although the current workflow publishes the peak TXT files automatically. The RNA-seq table is an imported publication result used by the integration analysis.
+
+The four coverage tracks are named `IP_rep1.bw`, `IP_rep2.bw`, `INPUT_rep1.bw`, and `INPUT_rep2.bw`. They are stored separately from Git. Individual FastQC files, trimmed reads, alignments, indexes, tag directories, `bw_all.npz`, the pre-blacklist `repr_peaks.bed`, and gene-body matrix files are intermediate outputs in task directories.
+
+## Recorded result checks
+
+- Replicate peak BEDs contain 89,038 and 22,847 intervals.
+- Reciprocal-overlap analysis identifies 5,045 qualifying pairs in the retained replicate BEDs.
+- The filtered BED and annotation table each contain 5,022 peaks.
+- The annotation table contains 2,753 peaks within ±2 kb of the nearest TSS.
+- The correlation matrix contains all four libraries, with IP replicate Spearman correlation 0.5737.
+
+This comparison used the existing files and source definitions. The pipeline and notebook were not rerun. See the [reproduction guide](reproduction.md) for required inputs and coverage-track availability.
