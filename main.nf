@@ -2,7 +2,7 @@
 
 nextflow.enable.types = true
 
-// Include your modules here
+// Read processing, matched-control peak calling, QC, and motif analysis.
 include { FASTQC } from './modules/fastqc/main'
 include { TRIM } from './modules/trimmomatic/main'
 include { BOWTIE2_BUILD } from './modules/bowtie2_build/main'
@@ -47,9 +47,6 @@ workflow {
         }
 
     fastqc_results = FASTQC(samples)
-    fastqc_results.view { result ->
-        "${result.sample_id}: ${result.html}, ${result.zip}"
-    }
 
     adapter = file(params.adapter_fa, checkIfExists: true)
 
@@ -100,35 +97,14 @@ workflow {
 
     motif_results = FIND_MOTIFS_GENOME(filtered_peaks, genome)
 
-    motif_results.view { directory ->
-        "Motif enrichment results: ${directory}"
-    }
-
     gtf = file(params.gtf, checkIfExists: true)
     annotated_peaks = ANNOTATE(filtered_peaks, genome, gtf)
-
-    annotated_peaks.view { result -> "Annotated peaks: ${result}" }
-
-    filtered_peaks.view { bed -> "Blacklist-filtered peaks: ${bed}" }
-
-    reproducible_peaks.view { bed -> "Reproducible peaks: ${bed}" }
-
-    peak_beds.view { result ->
-        "${result.replicate}: ${result.bed}"
-    }
-
-    peak_calls.view { result -> "${result.replicate}: ${result.peaks}" }
-
-    tag_dirs.view { result ->
-        "${result.sample_id}: ${result.tag_dir}"
-    }
 
     bam_indexes = SAMTOOLS_IDX(sorted)
 
     indexed_bams = sorted.join(bam_indexes, by: 'sample_id')
 
     fingerprint_plot = PLOTFINGERPRINT(indexed_bams.toList())
-    fingerprint_plot.view { plot -> "Fingerprint plot: ${plot}" }
 
     coverage_tracks = BAMCOVERAGE(indexed_bams)
 
@@ -138,21 +114,10 @@ workflow {
     gene_matrices = COMPUTEMATRIX(ip_tracks, genes)
     gene_profiles = PLOTPROFILE(gene_matrices)
 
-    gene_profiles.view { result ->
-        "Gene-body profile for ${result.sample_id}: ${result.plot}"
-    }
-
-    coverage_tracks.view { result ->
-        "${result.sample_id}: ${result.bigwig}"
-    }
-
     bigwig_files = coverage_tracks.map { result -> result.bigwig }.toList()
     coverage_matrix = MULTIBWSUMMARY(bigwig_files)
 
     correlation_results = PLOTCORRELATION(coverage_matrix)
-    correlation_results.view { result ->
-        "Correlation heatmap: ${result.heatmap}\nCorrelation matrix: ${result.matrix}"
-    }
 
     alignment_stats = SAMTOOLS_FLAGSTAT(sorted)
 
@@ -162,13 +127,6 @@ workflow {
         .toList()
 
     multiqc_report = MULTIQC(qc_files)
-    multiqc_report.view { report -> "MultiQC report: ${report}" }
-
-    bam_indexes.view { result -> "${result.sample_id}: ${result.bai}" }
-    alignment_stats.view { result -> "${result.sample_id}: ${result.flagstat}" }
-
-    aligned.view { result -> "${result.sample_id}: ${result.log}" }
-    sorted.view { result -> "${result.sample_id}: ${result.bam}" }
 
     publish:
     multiqc = multiqc_report

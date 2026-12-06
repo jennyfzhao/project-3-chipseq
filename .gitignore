@@ -9,3 +9,4 @@ refs/
 *.bam
 *.bw
 qc_trimmed/
+!results/rnaseq/GSE75070_MCF7_shRUNX1_shNS_RNAseq_log2_foldchange.txt.gz

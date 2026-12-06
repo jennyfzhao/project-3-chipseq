@@ -1,11 +1,11 @@
-# Provided Diagram
+# Workflow Diagram
 
 ```mermaid
 flowchart TD
-    samples[/"samplesheet.csv<br>IP & INPUT, rep1 & rep2"/]
-    genome[/"params.genome<br>hg38 FASTA"/]
+    samples[/"samplesheet.csv IP & INPUT, rep1 & rep2"/]
+    genome[/"params.genome hg38 FASTA"/]
     gtf[/"params.gtf"/]
-    blacklist[/"params.blacklist<br>ENCODE blacklist BED"/]
+    blacklist[/"params.blacklist ENCODE blacklist BED"/]
     genebed[/"UCSC hg38 gene BED"/]
 
     FASTQC["FASTQC"]
@@ -121,11 +121,10 @@ Per pipeline run:
 
 # Development Workflow
 
-Every process defines a `stub:` run that produces placeholder output files. All of
-the stub runs should use the name from the CSV to identify outputs by their name. The subsampled data were used to test the real workflow through coverage, correlation, and fingerprint plotting. The complete workflow was then tested with `-profile local -stub-run -output-dir results_stub`, including the downstream peak-analysis steps and publishing. After the final stub test, the workflow was switched to `full_samplesheet.csv` and run on SCC with `-profile singularity,cluster`.
+Every process defines a `stub:` run that produces placeholder output files. Sample-specific stub outputs retain the library names from the CSV. The subsampled data were used to test the real workflow through coverage, correlation, and fingerprint plotting. The complete workflow was then tested with `-profile local -stub-run -output-dir results_stub`, including the downstream peak-analysis steps and publishing. After the final stub test, the workflow was switched to `full_samplesheet.csv` and run on SCC with `-profile singularity,cluster`.
 
 # Environment and Reproducibility
-For this project, we are switching over to using Docker containers through Singularity.
+Tool containers are executed through Singularity. The recorded versions describe the original analysis. Container tags use `latest`, which does not lock the historical image contents.
 
 | Tool | Env file | Version |
 |---|---|---|
