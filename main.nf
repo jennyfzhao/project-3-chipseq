@@ -32,6 +32,7 @@ params {
     gtf: String
     blacklist: String
     ucsc_genes: String
+    outdir: String
 }
 
 workflow {

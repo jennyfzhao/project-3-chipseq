@@ -41,13 +41,15 @@ Published knockdown RNA-seq identified 687 upregulated and 466 downregulated gen
 - [Motif summary](results/motifs/knownResults.txt) — Known-motif enrichment results, with linked visual reports retained in the motif folder.
 - [Published RNA-seq results](results/rnaseq/) — The compact expression table used for ChIP-seq/RNA-seq integration.
 
-## Workflow and reproduction
+## Workflow and reproducibility
 
 FastQC → Trimmomatic → Bowtie2 → SAMtools → coverage QC and HOMER peak calling → reciprocal overlap → blacklist removal → annotation and motif enrichment.
 
 The recorded full-data analysis ran on BU SCC with Nextflow 26.10.6 and Singularity. Four single-end FASTQs and matching GRCh38 reference files are external inputs. Paths and execution settings are described in the [reproduction guide](docs/reproduction.md), [pipeline specifications](specifications.md), and [output reference](docs/outputs.md).
 
-Peak totals, promoter-proximal counts, correlation coefficients, and the RNA-seq significance counts were checked against the retained files during portfolio cleanup. The full pipeline and reference-dependent notebook analyses were not rerun.
+The [reproducibility guide](docs/reproduction.md) identifies required inputs, reference sources, environment details, notebook dependencies, and SHA-256 checksums for retained result files. Peak totals, promoter-proximal counts, correlation coefficients, and RNA-seq significance counts were checked against those artifacts.
+
+Exact end-to-end reproduction remains unverified because the original FASTQs and references are external, and historical container identities are unrecorded. This portfolio review used static inspection and retained artifacts. It did not rerun the pipeline or notebook.
 
 ## Reference
 
